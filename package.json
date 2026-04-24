@@ -1,0 +1,9 @@
+{
+  "name": "pmo-desk",
+  "version": "1.0.0",
+  "description": "PMO Task Tracker — internal tool Tim PMO",
+  "scripts": {
+    "dev": "npx --yes serve . -l 3000",
+    "start": "npx --yes serve . -l 3000"
+  }
+}

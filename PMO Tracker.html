@@ -1,0 +1,1090 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>PMO Desk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,700&display=swap" rel="stylesheet" />
+<style>
+  html, body { margin: 0; padding: 0; background: #F5F6FA; font-family: 'Plus Jakarta Sans', -apple-system, system-ui, sans-serif; color: #1E293B; -webkit-font-smoothing: antialiased; }
+  * { box-sizing: border-box; }
+  ::selection { background: #FFCCBC; }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+  button, input, textarea, select { font-family: 'Plus Jakarta Sans', -apple-system, system-ui, sans-serif; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- ═══════════════════════════ DATA ═══════════════════════════ -->
+<script>
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+const THEME = {
+  primary:     '#FF5722', primarySoft: '#FFF0EB',
+  teal:        '#00C9A7', tealSoft:    '#E6FBF8',
+  purple:      '#7C3AED', purpleSoft:  '#EDE9FE',
+  amber:       '#F59E0B', amberSoft:   '#FFFBEB',
+  blue:        '#3B82F6', blueSoft:    '#EFF6FF',
+  bg:          '#F5F6FA', surface:     '#FFFFFF',
+  border:      '#ECEEF2', text:        '#1E293B',
+  textMuted:   '#94A3B8', textLight:   '#CBD5E1',
+};
+
+const PEOPLE = [
+  { id: "rizi", name: "Rizi",        color: "#FF5722", initials: "R"  },
+  { id: "mumu", name: "Mumu",        color: "#7C3AED", initials: "M"  },
+  { id: "both", name: "Rizi & Mumu", color: "#00C9A7", initials: "RM" },
+  { id: "team", name: "Tim",         color: "#3B82F6", initials: "T"  },
+];
+const STATUSES = [
+  { id: "todo",     label: "Todo",        color: "#7C3AED", ring: "#DDD6FE", bg: "#EDE9FE" },
+  { id: "progress", label: "In Progress", color: "#FF5722", ring: "#FFCCBC", bg: "#FFF0EB" },
+  { id: "waiting",  label: "Blocked",     color: "#F59E0B", ring: "#FDE68A", bg: "#FFFBEB" },
+  { id: "done",     label: "Done",        color: "#00C9A7", ring: "#A7F3D0", bg: "#E6FBF8" },
+  { id: "cancel",   label: "Cancelled",   color: "#94A3B8", ring: "#E2E8F0", bg: "#F8FAFC" },
+];
+const PRIORITIES = [
+  { id: "high", label: "High", color: "#EF4444", glyph: "!!" },
+  { id: "med",  label: "Med",  color: "#F59E0B", glyph: "!"  },
+  { id: "low",  label: "Low",  color: "#94A3B8", glyph: "·"  },
+];
+const CATEGORIES = [
+  { id: "bimtek",   label: "Bimtek",     color: "#7C3AED" },
+  { id: "tok",      label: "ToK",        color: "#3B82F6" },
+  { id: "dev",      label: "Dev",        color: "#00C9A7" },
+  { id: "security", label: "Security",   color: "#EF4444" },
+  { id: "report",   label: "Report",     color: "#F59E0B" },
+  { id: "coord",    label: "Coordinate", color: "#EC4899" },
+  { id: "ops",      label: "Ops",        color: "#64748B" },
+];
+
+const SEED_TASKS = [
+  { id:"t1",  title:"Testing hasil perbaikan SCM pasca bimtek", notes:"Bersama Tim Product, Peruri dan Mitra.", pic:"rizi", status:"progress", priority:"high", category:"dev", date:"2026-04-24", time:"10:00",
+    subtasks:[{id:"s1",text:"Siapkan test case regresi SCM",done:true},{id:"s2",text:"Join call bersama Peruri & mitra",done:false},{id:"s3",text:"Catat bug & distribusikan ke mitra",done:false}],
+    history:[{at:"Kemarin 16:20",who:"rizi",text:"Jadwal confirm 10.00 WIB"},{at:"Hari ini 09:10",who:"rizi",text:"Standby, buka link Zoom"}], deps:[] },
+  { id:"t2",  title:"Collect data report pelaksanaan Bimtek", notes:"Cross-check absensi daerah 3T.", pic:"mumu", status:"progress", priority:"med", category:"bimtek", date:"2026-04-24", link:"https://docs.google.com/spreadsheets/d/1XQHWhkoQ_ObvduZJLIxIEvayfyaA5sAnuircy2cntNE",
+    subtasks:[{id:"s1",text:"Download sheet",done:true},{id:"s2",text:"Cross-check absensi daerah 3T",done:false},{id:"s3",text:"Draft ringkasan ke @rizi",done:false}],
+    history:[{at:"Hari ini 08:42",who:"mumu",text:"Mulai kompilasi data"}], deps:[] },
+  { id:"t3",  title:"Follow up mitra apps PM", notes:"Info Kang Adam: development jalan, kendala komunikasi progress.", pic:"rizi", status:"waiting", priority:"high", category:"dev", date:"2026-04-24",
+    subtasks:[{id:"s1",text:"Chat Kang Adam minta kontak PM mitra",done:true},{id:"s2",text:"Susun kanal komunikasi mingguan",done:false}], history:[{at:"Kemarin 21:05",who:"rizi",text:"Nunggu balasan kontak"}], deps:[] },
+  { id:"t4",  title:"Laporan mingguan cut off Kamis malam", notes:"Koordinasi Tim Product, MLTI, Data.", pic:"mumu", status:"progress", priority:"high", category:"report", date:"2026-04-24", link:"https://docs.google.com/presentation/d/1HWwY79EvBmIWhtVosFfTwlsgCCWZEZ8JBYd-AdswCQQ",
+    subtasks:[{id:"s1",text:"Kumpulkan slide per tim",done:true},{id:"s2",text:"Konsolidasi ke master deck",done:false},{id:"s3",text:"Kirim ke @rizi untuk review",done:false}],
+    history:[{at:"Kemarin 22:15",who:"mumu",text:"Draft master deck siap"}], deps:[] },
+  { id:"t5",  title:"Follow up request administrasi PMO Peruri", notes:"Development Rating di PM — requirement brief.", pic:"rizi", status:"todo", priority:"med", category:"coord", date:"2026-04-24", subtasks:[{id:"s1",text:"Susun requirement brief v1",done:false}], history:[], deps:["t3"] },
+  { id:"t6",  title:"Follow up hasil review VAPT oleh Dimas Andray", notes:"Lalu berlapor ke Mas Tota.", pic:"rizi", status:"progress", priority:"high", category:"security", date:"2026-04-24",
+    subtasks:[{id:"s1",text:"Download dokumen VAPT dari email",done:true},{id:"s2",text:"Ringkas temuan untuk Mas Tota",done:false}],
+    history:[{at:"Hari ini 07:58",who:"rizi",text:"Doc VAPT diterima via email"}], deps:[] },
+  { id:"t7",  title:"Handover source code ke Kang Syamsul", notes:"", pic:"rizi", status:"todo", priority:"med", category:"tok", date:"2026-04-24", subtasks:[], history:[], deps:[] },
+  { id:"t8",  title:"Pemetaan personil Peleburan (Mba Neni Peruri)", notes:"Confirm ke Mas Tota apakah sampai memunculkan nama personal.", pic:"both", status:"waiting", priority:"med", category:"coord", date:"2026-04-24",
+    subtasks:[{id:"s1",text:"Tanya Mas Tota scope pemetaan",done:false},{id:"s2",text:"Susun template pemetaan",done:false}], history:[], deps:[] },
+  { id:"t9",  title:"Penyusunan Prioritas ToK", notes:"Request Mas Rizky.", pic:"rizi", status:"todo", priority:"med", category:"tok", date:"2026-04-24", subtasks:[], history:[], deps:[] },
+  { id:"t10", title:"Skenario ideal take over development dari Tim Tech", notes:"Koordinasi dengan Ma'ruf.", pic:"rizi", status:"todo", priority:"low", category:"dev", date:"2026-04-24", subtasks:[], history:[], deps:[] },
+  { id:"t11", title:"Follow up ToK Kong ke Peruri dan Haidar", notes:"Ekspektasi Mas Tota minggu ini; W1 Mei.", pic:"rizi", status:"waiting", priority:"high", category:"tok", date:"2026-04-24",
+    subtasks:[], history:[{at:"2 hari lalu",who:"rizi",text:"Peruri info slot tersedia W1 Mei"}], deps:[] },
+  { id:"t12", title:"Diskusi awal Assessment Massive Launching", notes:"Dengan tim Product.", pic:"team", status:"todo", priority:"med", category:"coord", date:"2026-04-24", subtasks:[], history:[], deps:[] },
+  { id:"d1",  title:"Pemetaan Aset, Akses, ToK, Manual Guide & Deck Paparan", notes:"Handover dari Peruri.", pic:"team", status:"done", priority:"high", category:"tok", date:"2026-04-23", subtasks:[], history:[], deps:[] },
+  { id:"d2",  title:"Pendampingan SIPHR after meeting SDMO", notes:"", pic:"mumu", status:"done", priority:"med", category:"coord", date:"2026-04-22", subtasks:[], history:[], deps:[] },
+  { id:"d3",  title:"Konfirmasi support Peruri untuk Bimtek 23 April", notes:"", pic:"rizi", status:"done", priority:"med", category:"bimtek", date:"2026-04-22", subtasks:[], history:[], deps:[] },
+  { id:"d4",  title:"Konfirmasi dokumen saat rapat evaluasi Bimtek", notes:"", pic:"mumu", status:"done", priority:"low", category:"bimtek", date:"2026-04-22", subtasks:[], history:[], deps:[] },
+  { id:"d5",  title:"Kompilasi kontak all mitra developer + prioritas ToK", notes:"Lapor ke Mas Rizky TA.", pic:"rizi", status:"done", priority:"high", category:"tok", date:"2026-04-21", subtasks:[], history:[], deps:[] },
+  { id:"d6",  title:"Daily Dashboard Kinops — Panic Button", notes:"", pic:"team", status:"done", priority:"med", category:"ops", date:"2026-04-21", subtasks:[], history:[], deps:[] },
+  { id:"d7",  title:"Report akun error help desk (HRIS vs SCM)", notes:"", pic:"mumu", status:"done", priority:"med", category:"ops", date:"2026-04-20", subtasks:[], history:[], deps:[] },
+  { id:"d8",  title:"Konfirmasi Akun PPK daerah 3T ke SDMO", notes:"", pic:"mumu", status:"done", priority:"med", category:"ops", date:"2026-04-20", subtasks:[], history:[], deps:[] },
+  { id:"d9",  title:"Support persiapan & pelaksanaan Bimtek", notes:"", pic:"both", status:"done", priority:"high", category:"bimtek", date:"2026-04-23", subtasks:[], history:[], deps:[] },
+  { id:"d10", title:"Koordinasi mitra SCM & Peruri — marketplace di Gd Ara", notes:"", pic:"rizi", status:"done", priority:"med", category:"coord", date:"2026-04-22", subtasks:[], history:[], deps:[] },
+  { id:"d11", title:"Meeting dashboard aspirasi media", notes:"Product, data, Peruri.", pic:"team", status:"done", priority:"med", category:"coord", date:"2026-04-22", subtasks:[], history:[], deps:[] },
+];
+
+const SAMPLE_WA = `Fokus PMO Jumat, 24 April 2026
+
+1. Testing hasil perbaikan SCM pasca bimtek Jam 10.00 WIB (Rizi)
+2. Collect data report pelaksanaan Bimtek (mumu)
+3. Follow up mitra apps PM (Rizi)
+4. Laporan mingguan cut off Kamis Malam (mumu)`;
+
+const uid = () => "t_" + Math.random().toString(36).slice(2, 9);
+
+function parseWA(text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const items = [];
+  for (const line of lines) {
+    const m = line.match(/^(?:\d+[\.\)]|[-•⁠*])\s*(.+)$/);
+    if (!m) continue;
+    let body = m[1].replace(/^[⁠·•\s]+/, "").trim();
+    let status = "todo";
+    if (/[✅✔]/.test(body)) status = "done";
+    else if (/⏳/.test(body)) status = "waiting";
+    body = body.replace(/[✅✔⏳]/g, "").trim();
+    let pic = null;
+    const pm = body.match(/\(([^)]+)\)\s*$/);
+    if (pm) {
+      const raw = pm[1].toLowerCase();
+      if (raw.includes("rizi") && raw.includes("mumu")) pic = "both";
+      else if (raw.includes("rizi")) pic = "rizi";
+      else if (raw.includes("mumu")) pic = "mumu";
+      body = body.replace(/\s*\([^)]+\)\s*$/, "").trim();
+    }
+    const lm = body.match(/https?:\/\/\S+/);
+    const link = lm ? lm[0] : "";
+    if (link) body = body.replace(link, "").replace(/sumber\s*:?/i, "").trim();
+    let time = "";
+    const tm = body.match(/jam\s*(\d{1,2}[.:]\d{2})\s*wib/i);
+    if (tm) time = tm[1].replace(".", ":");
+    items.push({ title: body.replace(/\s+/g, " "), notes: "", pic: pic || "rizi", status, priority: "med", category: "coord", date: "2026-04-24", time, link, subtasks: [], history: [], deps: [] });
+  }
+  return items;
+}
+
+function tasksToWA(tasks) {
+  const today = tasks.filter(t => t.status !== "done" && t.status !== "cancel");
+  const done  = tasks.filter(t => t.status === "done" && t.date === "2026-04-24");
+  const picName = id => (PEOPLE.find(p => p.id === id) || {}).name || "?";
+  const glyph = s => s === "done" ? "✅" : s === "waiting" ? "⏳" : "";
+  let out = `*Daily Digest PMO — Jumat, 24 April 2026*\n\n*Aktif:*\n`;
+  today.forEach((t, i) => { out += `${i + 1}. ${t.title} (${picName(t.pic)}) ${glyph(t.status)}\n`; });
+  out += `\n*Done hari ini:* ${done.length} task`;
+  return out;
+}
+
+function useStore() {
+  const [tasks, setTasks] = useState(() => SEED_TASKS.map(t => ({ ...t })));
+  const update  = (id, patch) => setTasks(p => p.map(t => t.id === id ? { ...t, ...patch } : t));
+  const add     = (partial = {}) => {
+    const id = uid();
+    setTasks(p => [{ id, title:"", notes:"", pic:"rizi", status:"todo", priority:"med", category:"coord", date:"2026-04-24", subtasks:[], history:[], deps:[], ...partial }, ...p]);
+    return id;
+  };
+  const remove  = id => setTasks(p => p.filter(t => t.id !== id));
+  const bulkAdd = items => setTasks(p => [...items.map(it => ({ id:uid(), title:"", notes:"", pic:"rizi", status:"todo", priority:"med", category:"coord", date:"2026-04-24", subtasks:[], history:[], deps:[], ...it })), ...p]);
+  return { tasks, setTasks, update, add, remove, bulkAdd };
+}
+
+Object.assign(window, { THEME, PEOPLE, STATUSES, PRIORITIES, CATEGORIES, SAMPLE_WA, parseWA, tasksToWA, useStore, uid });
+</script>
+
+<!-- ═══════════════════════════ TWEAKS PANEL ═══════════════════════════ -->
+<script type="text/babel">
+const __TWEAKS_STYLE = `
+  .twk-panel{position:fixed;right:16px;bottom:90px;z-index:2147483646;width:260px;
+    max-height:calc(100vh - 120px);display:flex;flex-direction:column;
+    background:rgba(255,255,255,.92);color:#1E293B;
+    -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+    border:1px solid #ECEEF2;border-radius:18px;
+    box-shadow:0 12px 40px rgba(0,0,0,.15);overflow:hidden}
+  .twk-hd{display:flex;align-items:center;justify-content:space-between;
+    padding:12px 8px 12px 16px;cursor:move;user-select:none;border-bottom:1px solid #ECEEF2}
+  .twk-hd b{font-size:13px;font-weight:700;color:#1E293B}
+  .twk-x{appearance:none;border:0;background:transparent;color:#94A3B8;
+    width:24px;height:24px;border-radius:8px;cursor:pointer;font-size:14px;line-height:1}
+  .twk-x:hover{background:#F5F6FA;color:#1E293B}
+  .twk-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+  .twk-row{display:flex;flex-direction:column;gap:5px}
+  .twk-row-h{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+  .twk-lbl{font-size:12px;font-weight:600;color:#94A3B8}
+  .twk-sect{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#CBD5E1;padding:8px 0 0}
+  .twk-sect:first-child{padding-top:0}
+  .twk-toggle{position:relative;width:34px;height:20px;border:0;border-radius:999px;
+    background:#E2E8F0;transition:background .15s;cursor:pointer;padding:0;flex-shrink:0}
+  .twk-toggle[data-on="1"]{background:#FF5722}
+  .twk-toggle i{position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s}
+  .twk-toggle[data-on="1"] i{transform:translateX(14px)}
+`;
+
+function useTweaks(defaults) {
+  const [values, setValues] = React.useState(defaults);
+  const setTweak = React.useCallback((keyOrObj, val) => {
+    const patch = typeof keyOrObj === 'object' ? keyOrObj : { [keyOrObj]: val };
+    setValues(prev => ({ ...prev, ...patch }));
+  }, []);
+  return [values, setTweak];
+}
+
+function TweaksPanel({ title = 'Tweaks', children }) {
+  const [open, setOpen] = React.useState(false);
+  const dragRef = React.useRef(null);
+  const offsetRef = React.useRef({ x: 16, y: 90 });
+  const PAD = 16;
+
+  const clamp = React.useCallback(() => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const maxRight  = Math.max(PAD, window.innerWidth  - panel.offsetWidth  - PAD);
+    const maxBottom = Math.max(PAD, window.innerHeight - panel.offsetHeight - PAD);
+    offsetRef.current = { x: Math.min(maxRight, Math.max(PAD, offsetRef.current.x)), y: Math.min(maxBottom, Math.max(PAD, offsetRef.current.y)) };
+    panel.style.right  = offsetRef.current.x + 'px';
+    panel.style.bottom = offsetRef.current.y + 'px';
+  }, []);
+
+  React.useEffect(() => {
+    const onMsg = e => {
+      if (e?.data?.type === '__activate_edit_mode')   setOpen(true);
+      if (e?.data?.type === '__deactivate_edit_mode') setOpen(false);
+    };
+    window.addEventListener('message', onMsg);
+    window.parent.postMessage({ type: '__edit_mode_available' }, '*');
+    return () => window.removeEventListener('message', onMsg);
+  }, []);
+
+  const dismiss = () => { setOpen(false); window.parent.postMessage({ type: '__edit_mode_dismissed' }, '*'); };
+
+  const onDragStart = e => {
+    const panel = dragRef.current;
+    if (!panel) return;
+    const r = panel.getBoundingClientRect();
+    const sx = e.clientX, sy = e.clientY;
+    const sr = window.innerWidth - r.right, sb = window.innerHeight - r.bottom;
+    const move = ev => { offsetRef.current = { x: sr - (ev.clientX - sx), y: sb - (ev.clientY - sy) }; clamp(); };
+    const up   = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  };
+
+  if (!open) return null;
+  return (
+    <>
+      <style>{__TWEAKS_STYLE}</style>
+      <div ref={dragRef} className="twk-panel" style={{ right: offsetRef.current.x, bottom: offsetRef.current.y }}>
+        <div className="twk-hd" onMouseDown={onDragStart}>
+          <b>{title}</b>
+          <button className="twk-x" onMouseDown={e => e.stopPropagation()} onClick={dismiss}>✕</button>
+        </div>
+        <div className="twk-body">{children}</div>
+      </div>
+    </>
+  );
+}
+
+function TweakSection({ title, children }) {
+  return <><div className="twk-sect">{title}</div>{children}</>;
+}
+
+function TweakToggle({ label, value, onChange }) {
+  return (
+    <div className="twk-row twk-row-h">
+      <div className="twk-lbl">{label}</div>
+      <button type="button" className="twk-toggle" data-on={value ? '1' : '0'} onClick={() => onChange(!value)}><i /></button>
+    </div>
+  );
+}
+
+Object.assign(window, { useTweaks, TweaksPanel, TweakSection, TweakToggle });
+</script>
+
+<!-- ═══════════════════════════ UI ATOMS ═══════════════════════════ -->
+<script type="text/babel">
+const { useState: useA, useEffect: useAE } = React;
+
+const Icon = {
+  plus:     () => <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>,
+  search:   () => <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor" strokeWidth="1.6"/><path d="M10.5 10.5L13.5 13.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>,
+  close:    () => <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>,
+  check:    () => <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M3 8l3.5 3.5L13 4.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  paste:    () => <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="3.5" y="2.5" width="9" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.4"/><path d="M6 2v2h4V2" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/></svg>,
+  export:   () => <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 10V2M8 2L5 5M8 2l3 3M3 10v3a1 1 0 001 1h8a1 1 0 001-1v-3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  link:     () => <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M7 9a2.5 2.5 0 003.5 0l2-2a2.5 2.5 0 00-3.5-3.5l-1 1M9 7a2.5 2.5 0 00-3.5 0l-2 2A2.5 2.5 0 007 12.5l1-1" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>,
+  arrow:    () => <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M4 12L12 4M12 4H6M12 4v6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  lock:     () => <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="3" y="7" width="10" height="7" rx="2" stroke="currentColor" strokeWidth="1.5"/><path d="M5 7V5a3 3 0 016 0v2" stroke="currentColor" strokeWidth="1.5"/></svg>,
+  trash:    () => <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M5 3v-.5A1.5 1.5 0 016.5 1h3A1.5 1.5 0 0111 2.5V3m-7 0h10m-1 0v10.5A1.5 1.5 0 0111.5 15h-7A1.5 1.5 0 013 13.5V3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>,
+  home:     () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 12L12 4l9 8M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>,
+  board:    () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="18" rx="2" stroke="currentColor" strokeWidth="1.8"/><rect x="14" y="3" width="7" height="11" rx="2" stroke="currentColor" strokeWidth="1.8"/></svg>,
+  list:     () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 6h12M9 12h12M9 18h12M4 6v.01M4 12v.01M4 18v.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/></svg>,
+  calendar: () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" strokeWidth="1.8"/><path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>,
+  checkBox: () => <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M3 6l2 2 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><rect x="1.5" y="1.5" width="13" height="13" rx="2.5" stroke="currentColor" strokeWidth="1.3"/></svg>,
+};
+
+function StatusDot({ status, size = 14, onClick }) {
+  const s = STATUSES.find(x => x.id === status) || STATUSES[0];
+  const r = size / 2;
+  const isProgress = status === "progress", isDone = status === "done";
+  const isWaiting  = status === "waiting",  isCancel = status === "cancel";
+  return (
+    <button onClick={onClick} style={{ width:size+4, height:size+4, padding:0, background:"transparent", border:"none", display:"inline-flex", alignItems:"center", justifyContent:"center", cursor:onClick?"pointer":"default", flexShrink:0 }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        {isProgress ? (<><circle cx={r} cy={r} r={r-1} fill="none" stroke={s.ring} strokeWidth="1.5"/><circle cx={r} cy={r} r={r-1} fill="none" stroke={s.color} strokeWidth="1.5" strokeDasharray={`${(r-1)*2*Math.PI*0.6} ${(r-1)*2*Math.PI}`} transform={`rotate(-90 ${r} ${r})`} strokeLinecap="round"/></>)
+        : isDone ? (<><circle cx={r} cy={r} r={r-1} fill={s.color}/><path d={`M${r-3} ${r} l${2.2} ${2.2} l${4} -${4.2}`} stroke="white" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round"/></>)
+        : isWaiting ? (<><circle cx={r} cy={r} r={r-1} fill="none" stroke={s.color} strokeWidth="1.3" strokeDasharray="2 1.5"/><circle cx={r} cy={r} r={1.5} fill={s.color}/></>)
+        : isCancel ? (<><circle cx={r} cy={r} r={r-1} fill="none" stroke={s.ring} strokeWidth="1.3"/><path d={`M${r-2.5} ${r-2.5} l5 5 M${r+2.5} ${r-2.5} l-5 5`} stroke={s.color} strokeWidth="1.3" strokeLinecap="round"/></>)
+        : (<circle cx={r} cy={r} r={r-1} fill="none" stroke={s.ring} strokeWidth="1.5" strokeDasharray="1.5 1.5"/>)}
+      </svg>
+    </button>
+  );
+}
+
+function Avatar({ pic, size = 24 }) {
+  const p = PEOPLE.find(x => x.id === pic) || PEOPLE[0];
+  return <div style={{ width:size, height:size, borderRadius:size/2, background:p.color, color:"white", display:"inline-flex", alignItems:"center", justifyContent:"center", fontSize:size<=22?9:11, fontWeight:700, flexShrink:0 }} title={p.name}>{p.initials}</div>;
+}
+
+function Pill({ children, color, bg }) {
+  return <span style={{ display:"inline-flex", alignItems:"center", gap:4, padding:"3px 9px", fontSize:11, fontWeight:600, borderRadius:50, background:bg, color, whiteSpace:"nowrap" }}>{children}</span>;
+}
+
+function PriorityBadge({ priority }) {
+  const p = PRIORITIES.find(x => x.id === priority);
+  return <span style={{ display:"inline-flex", alignItems:"center", gap:3, color:p.color, fontSize:11, fontWeight:700, background:p.color+"15", padding:"2px 7px", borderRadius:50 }}><span style={{ fontFamily:"ui-monospace,monospace", fontSize:10 }}>{p.glyph}</span>{p.label}</span>;
+}
+
+function FilterChip({ label, active, onClick, color }) {
+  const ac = color || THEME.primary;
+  return (
+    <button onClick={onClick} style={{ padding:"7px 16px", borderRadius:50, border:`1.5px solid ${active ? ac : THEME.border}`, background:active ? ac+"18" : THEME.surface, color:active ? ac : THEME.textMuted, fontSize:13, fontWeight:600, cursor:"pointer", whiteSpace:"nowrap", transition:"all 0.15s", outline:"none" }}>
+      {label}
+    </button>
+  );
+}
+
+function PinPad({ onUnlock }) {
+  const [pin, setPin]     = useA("");
+  const [shake, setShake] = useA(false);
+  const CORRECT = "2404";
+
+  useAE(() => {
+    if (pin.length === 4) {
+      if (pin === CORRECT) setTimeout(onUnlock, 200);
+      else { setShake(true); setTimeout(() => { setShake(false); setPin(""); }, 400); }
+    }
+  }, [pin]);
+
+  const press = d => setPin(p => p.length < 4 ? p + d : p);
+
+  const pinBtn = {
+    width:72, height:72, borderRadius:36, border:`1.5px solid ${THEME.border}`, background:THEME.surface,
+    fontSize:22, fontWeight:600, color:THEME.text, cursor:"pointer", transition:"all 0.12s",
+    boxShadow:"0 2px 10px rgba(0,0,0,0.07)", display:"flex", alignItems:"center", justifyContent:"center",
+  };
+
+  return (
+    <div style={{ minHeight:"100vh", display:"flex", alignItems:"center", justifyContent:"center", background:"linear-gradient(155deg,#FFF0EB 0%,#FFFFFF 45%,#E6FBF8 100%)", padding:"40px 24px", position:"relative", overflow:"hidden" }}>
+      <div style={{ position:"absolute", width:360, height:360, borderRadius:"50%", background:"radial-gradient(circle,rgba(255,87,34,.14) 0%,transparent 70%)", top:-100, right:-80, pointerEvents:"none" }}/>
+      <div style={{ position:"absolute", width:280, height:280, borderRadius:"50%", background:"radial-gradient(circle,rgba(0,201,167,.12) 0%,transparent 70%)", bottom:-60, left:-60, pointerEvents:"none" }}/>
+
+      <div style={{ animation:shake?"pinShake .4s":"none", display:"flex", flexDirection:"column", alignItems:"center", gap:32, position:"relative", zIndex:1 }}>
+        <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:14, textAlign:"center" }}>
+          <div style={{ width:72, height:72, borderRadius:22, background:THEME.primary, display:"flex", alignItems:"center", justifyContent:"center", boxShadow:"0 12px 32px rgba(255,87,34,.38)", fontSize:34, fontWeight:800, color:"white" }}>P</div>
+          <div>
+            <div style={{ fontSize:28, fontWeight:800, color:THEME.text, letterSpacing:-.5, lineHeight:1.2 }}>Welcome back! 👋</div>
+            <div style={{ fontSize:14, color:THEME.textMuted, marginTop:8, fontWeight:500 }}>Masukkan PIN untuk melanjutkan</div>
+          </div>
+        </div>
+
+        <div style={{ display:"flex", gap:14 }}>
+          {[0,1,2,3].map(i => (
+            <div key={i} style={{ width:14, height:14, borderRadius:7, background:i<pin.length?THEME.primary:"transparent", border:`2px solid ${i<pin.length?THEME.primary:THEME.textLight}`, transition:"all .18s cubic-bezier(.34,1.56,.64,1)", transform:i<pin.length?"scale(1.15)":"scale(1)" }}/>
+          ))}
+        </div>
+
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(3,72px)", gap:12 }}>
+          {["1","2","3","4","5","6","7","8","9"].map(d => (
+            <button key={d} onClick={() => press(d)} className="pin-num-btn" style={pinBtn}>{d}</button>
+          ))}
+          <button onClick={() => setPin("")} className="pin-num-btn" style={{ ...pinBtn, fontSize:11, color:THEME.textMuted, letterSpacing:1.2, fontWeight:700 }}>CLR</button>
+          <button onClick={() => press("0")} className="pin-num-btn" style={pinBtn}>0</button>
+          <button onClick={() => setPin(p => p.slice(0,-1))} className="pin-num-btn" style={{ ...pinBtn, fontSize:20, color:THEME.textMuted }}>⌫</button>
+        </div>
+
+        <div style={{ fontSize:11, color:THEME.textLight, letterSpacing:2.5, textTransform:"uppercase", fontWeight:600 }}>PMO · Internal · 2026</div>
+      </div>
+
+      <style>{`
+        @keyframes pinShake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-10px)} 40%,80%{transform:translateX(10px)} }
+        .pin-num-btn:hover { background:#F8F9FA !important; transform:scale(0.96) !important; }
+        .pin-num-btn:active { transform:scale(0.91) !important; }
+      `}</style>
+    </div>
+  );
+}
+
+Object.assign(window, { Icon, StatusDot, Avatar, Pill, PriorityBadge, FilterChip, PinPad });
+</script>
+
+<!-- ═══════════════════════════ UI OVERLAYS ═══════════════════════════ -->
+<script type="text/babel">
+const { useState: useO, useEffect: useOE, useMemo: useOM } = React;
+
+function Drawer({ task, store, onClose }) {
+  if (!task) return null;
+  const [noteInput, setNoteInput] = useO("");
+  const s = STATUSES.find(x => x.id === task.status);
+  const subDone = task.subtasks.filter(x => x.done).length;
+  const subPct  = task.subtasks.length ? Math.round(subDone / task.subtasks.length * 100) : 0;
+
+  const toggleSub     = sid => store.update(task.id, { subtasks: task.subtasks.map(s => s.id === sid ? { ...s, done: !s.done } : s) });
+  const addSub        = () => store.update(task.id, { subtasks: [...task.subtasks, { id: "s"+Date.now(), text:"Sub-task baru", done:false }] });
+  const updateSubText = (sid, text) => store.update(task.id, { subtasks: task.subtasks.map(s => s.id === sid ? { ...s, text } : s) });
+  const removeSub     = sid => store.update(task.id, { subtasks: task.subtasks.filter(s => s.id !== sid) });
+  const addHist       = text => { if (!text.trim()) return; store.update(task.id, { history: [...task.history, { at:"Baru saja", who:task.pic, text }] }); };
+
+  const iBtn = (bg, color) => ({ width:34, height:34, borderRadius:10, border:"none", background:bg, color, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", transition:"all .12s" });
+  const selSt = { width:"100%", background:THEME.bg, border:`1.5px solid ${THEME.border}`, borderRadius:10, padding:"8px 12px", fontSize:13, color:THEME.text, outline:"none" };
+
+  return (
+    <>
+      <div onClick={onClose} style={{ position:"fixed", inset:0, background:"rgba(15,23,42,.45)", zIndex:60, animation:"ovFade .15s" }}/>
+      <div style={{ position:"fixed", top:0, right:0, bottom:0, width:"min(460px,100vw)", background:"white", zIndex:61, display:"flex", flexDirection:"column", boxShadow:"-8px 0 40px rgba(0,0,0,.15)", animation:"drSlide .22s cubic-bezier(.32,.72,0,1)" }}>
+
+        <div style={{ padding:"16px 20px", borderBottom:`1px solid ${THEME.border}`, display:"flex", alignItems:"center", gap:10 }}>
+          <div style={{ width:36, height:36, borderRadius:11, background:s.bg, display:"flex", alignItems:"center", justifyContent:"center" }}>
+            <StatusDot status={task.status} size={16}/>
+          </div>
+          <div style={{ flex:1 }}>
+            <div style={{ fontSize:11, color:THEME.textMuted, fontWeight:600, textTransform:"uppercase", letterSpacing:.5 }}>{task.id.toUpperCase()}</div>
+            <div style={{ fontSize:12, color:s.color, fontWeight:700 }}>{s.label}</div>
+          </div>
+          <button onClick={() => { store.remove(task.id); onClose(); }} style={iBtn("#FEE2E2","#EF4444")} title="Hapus"><Icon.trash/></button>
+          <button onClick={onClose} style={iBtn(THEME.bg, THEME.textMuted)} title="Tutup"><Icon.close/></button>
+        </div>
+
+        <div style={{ flex:1, overflowY:"auto", padding:20, display:"flex", flexDirection:"column", gap:18 }}>
+          <textarea value={task.title} onChange={e => store.update(task.id, { title:e.target.value })} placeholder="Judul task…" rows={2}
+            style={{ background:"transparent", border:"none", resize:"none", color:THEME.text, fontSize:20, fontWeight:700, lineHeight:1.35, outline:"none", padding:0, letterSpacing:-.3, width:"100%" }}/>
+
+          {task.subtasks.length > 0 && (
+            <div>
+              <div style={{ display:"flex", justifyContent:"space-between", marginBottom:6 }}>
+                <span style={{ fontSize:12, fontWeight:600, color:THEME.textMuted }}>Progress Checklist</span>
+                <span style={{ fontSize:12, fontWeight:700, color:THEME.primary }}>{subDone}/{task.subtasks.length}</span>
+              </div>
+              <div style={{ height:6, background:THEME.bg, borderRadius:3, overflow:"hidden" }}>
+                <div style={{ height:"100%", width:`${subPct}%`, background:THEME.primary, borderRadius:3, transition:"width .3s" }}/>
+              </div>
+            </div>
+          )}
+
+          <div style={{ display:"grid", gridTemplateColumns:"90px 1fr", rowGap:10, columnGap:12, alignItems:"center" }}>
+            {[["Status", <select value={task.status} onChange={e => store.update(task.id, { status:e.target.value })} style={selSt}>{STATUSES.map(x => <option key={x.id} value={x.id}>{x.label}</option>)}</select>],
+              ["PIC",    <select value={task.pic}    onChange={e => store.update(task.id, { pic:e.target.value })}    style={selSt}>{PEOPLE.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>],
+              ["Prioritas", <select value={task.priority} onChange={e => store.update(task.id, { priority:e.target.value })} style={selSt}>{PRIORITIES.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}</select>],
+              ["Kategori",  <select value={task.category} onChange={e => store.update(task.id, { category:e.target.value })} style={selSt}>{CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select>],
+              ["Tanggal", <input type="date" value={task.date}   onChange={e => store.update(task.id, { date:e.target.value })}  style={selSt}/>],
+              ["Jam",     <input type="text" placeholder="HH:MM" value={task.time||""} onChange={e => store.update(task.id, { time:e.target.value })} style={selSt}/>],
+              ["Link",    <input type="url"  placeholder="https://…" value={task.link||""} onChange={e => store.update(task.id, { link:e.target.value })} style={selSt}/>],
+            ].map(([label, ctrl]) => (
+              <React.Fragment key={label}>
+                <div style={{ fontSize:12, color:THEME.textMuted, fontWeight:600 }}>{label}</div>
+                <div>{ctrl}</div>
+              </React.Fragment>
+            ))}
+          </div>
+
+          <div>
+            <div style={{ fontSize:11, color:THEME.textMuted, fontWeight:700, textTransform:"uppercase", letterSpacing:1, marginBottom:6 }}>Catatan</div>
+            <textarea value={task.notes} onChange={e => store.update(task.id, { notes:e.target.value })} placeholder="Tambahkan catatan..." rows={3}
+              style={{ ...selSt, resize:"vertical", lineHeight:1.6 }}/>
+          </div>
+
+          <div>
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:8 }}>
+              <div style={{ fontSize:11, color:THEME.textMuted, fontWeight:700, textTransform:"uppercase", letterSpacing:1 }}>
+                Checklist {task.subtasks.length > 0 && <span style={{ color:THEME.textLight, fontWeight:500 }}>· {subDone}/{task.subtasks.length}</span>}
+              </div>
+              <button onClick={addSub} style={{ background:"transparent", border:"none", color:THEME.primary, cursor:"pointer", fontSize:12, fontWeight:700, display:"inline-flex", alignItems:"center", gap:4, padding:0 }}><Icon.plus/> Tambah</button>
+            </div>
+            {task.subtasks.length === 0 && <div style={{ fontSize:13, color:THEME.textLight, fontStyle:"italic" }}>Belum ada sub-task</div>}
+            {task.subtasks.map(sub => (
+              <div key={sub.id} className="sub-row" style={{ display:"flex", alignItems:"center", gap:10, padding:"5px 0" }}>
+                <button onClick={() => toggleSub(sub.id)} style={{ width:20, height:20, border:`2px solid ${sub.done?THEME.teal:THEME.textLight}`, background:sub.done?THEME.teal:"transparent", borderRadius:6, display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", flexShrink:0, transition:"all .15s" }}>
+                  {sub.done && <span style={{ color:"white" }}><Icon.check/></span>}
+                </button>
+                <input value={sub.text} onChange={e => updateSubText(sub.id, e.target.value)}
+                  style={{ flex:1, background:"transparent", border:"none", outline:"none", fontSize:14, color:sub.done?THEME.textMuted:THEME.text, textDecoration:sub.done?"line-through":"none", padding:0 }}/>
+                <button onClick={() => removeSub(sub.id)} className="sub-del" style={{ background:"none", border:"none", cursor:"pointer", color:THEME.textLight, padding:2, opacity:0, transition:"opacity .1s" }}><Icon.close/></button>
+              </div>
+            ))}
+          </div>
+
+          <div>
+            <div style={{ fontSize:11, color:THEME.textMuted, fontWeight:700, textTransform:"uppercase", letterSpacing:1, marginBottom:10 }}>Aktivitas</div>
+            <div style={{ display:"flex", flexDirection:"column", gap:10, marginBottom:12 }}>
+              {task.history.length === 0 && <div style={{ fontSize:13, color:THEME.textLight, fontStyle:"italic" }}>Belum ada update</div>}
+              {task.history.map((h, i) => {
+                const p = PEOPLE.find(x => x.id === h.who);
+                return (
+                  <div key={i} style={{ display:"flex", gap:10 }}>
+                    <Avatar pic={h.who} size={26}/>
+                    <div style={{ flex:1, background:THEME.bg, borderRadius:10, padding:"8px 12px" }}>
+                      <div style={{ display:"flex", gap:8, alignItems:"center", marginBottom:3 }}>
+                        <span style={{ fontSize:12, fontWeight:700, color:THEME.text }}>{p?.name}</span>
+                        <span style={{ fontSize:11, color:THEME.textMuted }}>{h.at}</span>
+                      </div>
+                      <div style={{ fontSize:13, color:THEME.text, lineHeight:1.5 }}>{h.text}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ display:"flex", gap:8, padding:"10px 12px", background:THEME.bg, borderRadius:12, border:`1.5px solid ${THEME.border}` }}>
+              <input value={noteInput} onChange={e => setNoteInput(e.target.value)} placeholder="Tulis update…"
+                onKeyDown={e => { if (e.key==="Enter") { addHist(noteInput); setNoteInput(""); } }}
+                style={{ flex:1, background:"transparent", border:"none", outline:"none", fontSize:13, color:THEME.text }}/>
+              <button onClick={() => { addHist(noteInput); setNoteInput(""); }}
+                style={{ background:THEME.primary, color:"white", border:"none", borderRadius:8, padding:"6px 14px", fontSize:12, fontWeight:700, cursor:"pointer" }}>Kirim</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes drSlide { from{transform:translateX(100%)} to{transform:translateX(0)} }
+        @keyframes ovFade  { from{opacity:0} to{opacity:1} }
+        .sub-row:hover .sub-del { opacity:1!important }
+      `}</style>
+    </>
+  );
+}
+
+function PasteModal({ open, onClose, onImport }) {
+  const [text, setText] = useO(SAMPLE_WA);
+  const items = useOM(() => parseWA(text), [text]);
+  if (!open) return null;
+  return (
+    <div onClick={onClose} style={{ position:"fixed", inset:0, background:"rgba(15,23,42,.45)", zIndex:80, display:"flex", alignItems:"center", justifyContent:"center", padding:20, animation:"ovFade .15s" }}>
+      <div onClick={e => e.stopPropagation()} style={{ background:"white", borderRadius:20, display:"flex", flexDirection:"column", overflow:"hidden", width:"min(740px,96vw)", maxHeight:"85vh", boxShadow:"0 24px 80px rgba(0,0,0,.22)", animation:"popIn .18s cubic-bezier(.32,.72,0,1)" }}>
+        <div style={{ padding:"18px 22px", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+          <div>
+            <div style={{ fontSize:11, color:THEME.textMuted, textTransform:"uppercase", letterSpacing:1, fontWeight:700, marginBottom:4 }}>Import</div>
+            <div style={{ fontSize:22, fontWeight:800, color:THEME.text, letterSpacing:-.3 }}>Paste dari WhatsApp</div>
+          </div>
+          <button onClick={onClose} style={{ width:34, height:34, borderRadius:10, border:"none", background:THEME.bg, color:THEME.textMuted, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><Icon.close/></button>
+        </div>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", flex:1, overflow:"hidden", borderTop:`1px solid ${THEME.border}` }}>
+          <textarea value={text} onChange={e => setText(e.target.value)} style={{ border:"none", borderRight:`1px solid ${THEME.border}`, padding:18, resize:"none", fontFamily:"ui-monospace,Menlo,monospace", fontSize:12.5, lineHeight:1.7, outline:"none", color:THEME.text, background:THEME.bg }}/>
+          <div style={{ padding:18, overflowY:"auto" }}>
+            <div style={{ fontSize:11, color:THEME.textMuted, textTransform:"uppercase", letterSpacing:1, fontWeight:700, marginBottom:12 }}>Preview · {items.length} task</div>
+            <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+              {items.map((it, i) => {
+                const s = STATUSES.find(x => x.id === it.status);
+                return (
+                  <div key={i} style={{ padding:12, border:`1.5px solid ${THEME.border}`, borderRadius:12, background:"white" }}>
+                    <div style={{ display:"flex", gap:8, alignItems:"flex-start", marginBottom:6 }}>
+                      <div style={{ width:28, height:28, borderRadius:8, background:s.bg, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}><StatusDot status={it.status} size={12}/></div>
+                      <div style={{ flex:1, fontSize:13, fontWeight:600, color:THEME.text, lineHeight:1.4 }}>{it.title}</div>
+                    </div>
+                    <div style={{ display:"flex", gap:8, alignItems:"center", fontSize:11, color:THEME.textMuted }}>
+                      <Avatar pic={it.pic} size={16}/>
+                      <span>{PEOPLE.find(p => p.id === it.pic)?.name}</span>
+                      {it.time && <><span>·</span><span>🕐 {it.time} WIB</span></>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <div style={{ padding:"14px 22px", borderTop:`1px solid ${THEME.border}`, display:"flex", justifyContent:"flex-end", gap:10 }}>
+          <button onClick={onClose} style={{ background:"transparent", border:`1.5px solid ${THEME.border}`, color:THEME.text, padding:"9px 18px", borderRadius:10, fontSize:13, fontWeight:600, cursor:"pointer" }}>Batal</button>
+          <button onClick={() => { onImport(items); onClose(); }} style={{ background:THEME.primary, color:"white", border:"none", padding:"9px 18px", borderRadius:10, fontSize:13, fontWeight:700, cursor:"pointer" }}>Import {items.length} task</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DigestModal({ open, store, onClose }) {
+  if (!open) return null;
+  const text = tasksToWA(store.tasks);
+  const [copied, setCopied] = useO(false);
+  return (
+    <div onClick={onClose} style={{ position:"fixed", inset:0, background:"rgba(15,23,42,.45)", zIndex:80, display:"flex", alignItems:"center", justifyContent:"center", padding:20, animation:"ovFade .15s" }}>
+      <div onClick={e => e.stopPropagation()} style={{ background:"white", borderRadius:20, display:"flex", flexDirection:"column", overflow:"hidden", width:"min(500px,96vw)", boxShadow:"0 24px 80px rgba(0,0,0,.22)", animation:"popIn .18s cubic-bezier(.32,.72,0,1)" }}>
+        <div style={{ padding:"18px 22px", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+          <div>
+            <div style={{ fontSize:11, color:THEME.textMuted, textTransform:"uppercase", letterSpacing:1, fontWeight:700, marginBottom:4 }}>Export</div>
+            <div style={{ fontSize:22, fontWeight:800, color:THEME.text, letterSpacing:-.3 }}>WhatsApp Digest</div>
+          </div>
+          <button onClick={onClose} style={{ width:34, height:34, borderRadius:10, border:"none", background:THEME.bg, color:THEME.textMuted, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><Icon.close/></button>
+        </div>
+        <div style={{ padding:20, borderTop:`1px solid ${THEME.border}` }}>
+          <textarea readOnly value={text} style={{ width:"100%", height:240, border:`1.5px solid ${THEME.border}`, borderRadius:12, padding:14, background:THEME.bg, fontSize:12.5, fontFamily:"ui-monospace,Menlo,monospace", resize:"none", outline:"none", color:THEME.text, lineHeight:1.7 }}/>
+        </div>
+        <div style={{ padding:"14px 22px", borderTop:`1px solid ${THEME.border}`, display:"flex", justifyContent:"flex-end", gap:10 }}>
+          <button onClick={onClose} style={{ background:"transparent", border:`1.5px solid ${THEME.border}`, color:THEME.text, padding:"9px 18px", borderRadius:10, fontSize:13, fontWeight:600, cursor:"pointer" }}>Tutup</button>
+          <button onClick={() => { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1400); }}
+            style={{ background:THEME.primary, color:"white", border:"none", padding:"9px 18px", borderRadius:10, fontSize:13, fontWeight:700, cursor:"pointer", minWidth:110 }}>
+            {copied ? "✓ Disalin!" : "Salin"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, { Drawer, PasteModal, DigestModal });
+</script>
+
+<!-- ═══════════════════════════ VIEWS ═══════════════════════════ -->
+<script type="text/babel">
+const { useState: useV, useMemo: useVM } = React;
+
+function BoardView({ tasks, store, onOpen }) {
+  const [dragId,   setDragId]   = useV(null);
+  const [dragOver, setDragOver] = useV(null);
+  return (
+    <div style={{ padding:"16px", overflowX:"auto", paddingBottom:20 }}>
+      <div style={{ display:"flex", gap:12, minWidth:"fit-content" }}>
+        {STATUSES.map(s => {
+          const col = tasks.filter(t => t.status === s.id);
+          const isOver = dragOver === s.id;
+          return (
+            <div key={s.id}
+              onDragOver={e => { e.preventDefault(); setDragOver(s.id); }}
+              onDragLeave={() => setDragOver(null)}
+              onDrop={e => { e.preventDefault(); if (dragId) store.update(dragId, { status:s.id }); setDragId(null); setDragOver(null); }}
+              style={{ width:230, flexShrink:0, background:isOver?s.bg:THEME.surface, borderRadius:20, border:`1.5px solid ${isOver?s.color+"60":THEME.border}`, display:"flex", flexDirection:"column", minHeight:320, transition:"all .15s" }}>
+              <div style={{ padding:"14px 16px 10px", display:"flex", alignItems:"center", gap:8 }}>
+                <div style={{ width:8, height:8, borderRadius:4, background:s.color }}/>
+                <span style={{ fontSize:13, fontWeight:700, color:THEME.text }}>{s.label}</span>
+                <span style={{ fontSize:12, color:THEME.textMuted, marginLeft:"auto", background:THEME.bg, borderRadius:50, padding:"1px 8px", fontWeight:600 }}>{col.length}</span>
+              </div>
+              <div style={{ padding:"0 10px 14px", display:"flex", flexDirection:"column", gap:8, flex:1 }}>
+                {col.map(t => <KanbanCard key={t.id} task={t} store={store} onOpen={onOpen} onDragStart={() => setDragId(t.id)}/>)}
+                {!col.length && <div style={{ padding:"24px 0", textAlign:"center", fontSize:12, color:THEME.textLight }}>— kosong —</div>}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function KanbanCard({ task, store, onOpen, onDragStart }) {
+  const cat = CATEGORIES.find(c => c.id === task.category);
+  const s   = STATUSES.find(x => x.id === task.status);
+  const subDone = task.subtasks.filter(x => x.done).length;
+  return (
+    <div draggable onDragStart={onDragStart} onClick={() => onOpen(task.id)} className="board-card"
+      style={{ background:"white", borderRadius:14, padding:"12px 14px", border:`1px solid ${THEME.border}`, cursor:"pointer", boxShadow:"0 1px 4px rgba(0,0,0,.05)", transition:"all .15s" }}>
+      <div style={{ height:3, background:s.color+"40", borderRadius:99, marginBottom:10 }}/>
+      <div style={{ fontSize:13, fontWeight:600, color:task.status==="done"?THEME.textMuted:THEME.text, lineHeight:1.4, marginBottom:10, textDecoration:task.status==="done"?"line-through":"none" }}>
+        {task.title || <span style={{ color:THEME.textLight, fontStyle:"italic" }}>Untitled</span>}
+      </div>
+      <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginBottom:10 }}>
+        <Pill bg={cat.color+"15"} color={cat.color}>{cat.label}</Pill>
+        <PriorityBadge priority={task.priority}/>
+      </div>
+      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+        <div style={{ fontSize:11, color:THEME.textMuted, display:"flex", gap:8, alignItems:"center" }}>
+          {task.subtasks.length > 0 && <span>{subDone}/{task.subtasks.length} ✓</span>}
+          {task.time && <span>🕐 {task.time}</span>}
+        </div>
+        <Avatar pic={task.pic} size={22}/>
+      </div>
+    </div>
+  );
+}
+
+function CalendarView({ tasks, store, onOpen }) {
+  const days  = ["2026-04-20","2026-04-21","2026-04-22","2026-04-23","2026-04-24","2026-04-25","2026-04-26"];
+  const names = ["Sen","Sel","Rab","Kam","Jum","Sab","Min"];
+  return (
+    <div style={{ padding:"16px" }}>
+      <div style={{ display:"flex", gap:8, overflowX:"auto", paddingBottom:4 }}>
+        {days.map((d, i) => {
+          const isToday = d === "2026-04-24";
+          const cnt = tasks.filter(t => t.date === d).length;
+          return (
+            <div key={d} style={{ flexShrink:0, width:60, textAlign:"center", padding:"10px 6px", background:isToday?THEME.primary:"white", borderRadius:16, border:`1.5px solid ${isToday?THEME.primary:THEME.border}` }}>
+              <div style={{ fontSize:10, fontWeight:600, letterSpacing:.5, textTransform:"uppercase", color:isToday?"rgba(255,255,255,.8)":THEME.textMuted }}>{names[i]}</div>
+              <div style={{ fontSize:22, fontWeight:800, color:isToday?"white":THEME.text, lineHeight:1.2, marginTop:4, letterSpacing:-.5 }}>{d.slice(8)}</div>
+              {cnt > 0 && <div style={{ fontSize:10, fontWeight:600, color:isToday?"rgba(255,255,255,.9)":THEME.primary, marginTop:4 }}>{cnt}</div>}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ marginTop:16, display:"flex", flexDirection:"column", gap:14 }}>
+        {PEOPLE.map(p => {
+          const picTasks = tasks.filter(t => t.pic === p.id);
+          if (!picTasks.length) return null;
+          return (
+            <div key={p.id} style={{ background:"white", borderRadius:16, border:`1px solid ${THEME.border}`, overflow:"hidden" }}>
+              <div style={{ padding:"12px 14px", display:"flex", alignItems:"center", gap:8, borderBottom:`1px solid ${THEME.border}` }}>
+                <Avatar pic={p.id} size={28}/>
+                <span style={{ fontSize:13, fontWeight:700, color:THEME.text }}>{p.name}</span>
+                <span style={{ fontSize:11, color:THEME.textMuted, marginLeft:"auto" }}>{picTasks.length} task</span>
+              </div>
+              <div style={{ display:"flex", overflowX:"auto" }}>
+                {days.map(d => {
+                  const isToday = d === "2026-04-24";
+                  const dt = picTasks.filter(t => t.date === d);
+                  return (
+                    <div key={d} style={{ flex:1, minWidth:80, padding:8, background:isToday?THEME.primarySoft:"transparent", borderRight:`1px solid ${THEME.border}`, display:"flex", flexDirection:"column", gap:4 }}>
+                      {dt.map(t => {
+                        const ss = STATUSES.find(x => x.id === t.status);
+                        return (
+                          <div key={t.id} onClick={() => onOpen(t.id)} className="cal-chip"
+                            style={{ padding:"6px 8px", borderRadius:8, background:ss.bg, borderLeft:`2.5px solid ${ss.color}`, cursor:"pointer", transition:"transform .1s" }}>
+                            <div style={{ fontSize:11, fontWeight:600, color:THEME.text, lineHeight:1.3 }}>{t.title.length>38?t.title.slice(0,38)+"…":t.title}</div>
+                            {t.time && <div style={{ fontSize:10, color:THEME.textMuted, marginTop:2 }}>🕐 {t.time}</div>}
+                          </div>
+                        );
+                      })}
+                      {!dt.length && <div style={{ height:24, display:"flex", alignItems:"center", justifyContent:"center", fontSize:11, color:THEME.textLight }}>—</div>}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function formatShortDate(d) {
+  const months = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+  const dt = new Date(d + "T00:00");
+  return `${dt.getDate()} ${months[dt.getMonth()]}`;
+}
+
+Object.assign(window, { BoardView, CalendarView, formatShortDate });
+</script>
+
+<!-- ═══════════════════════════ APP ═══════════════════════════ -->
+<script type="text/babel">
+const { useState: useApp, useMemo: useAppM, useEffect: useAppE } = React;
+
+function BottomNav({ tab, setTab }) {
+  const items = [
+    { id:"home",     label:"Home",    Ico: Icon.home     },
+    { id:"list",     label:"Tasks",   Ico: Icon.list     },
+    { id:"board",    label:"Board",   Ico: Icon.board    },
+    { id:"calendar", label:"Kalender",Ico: Icon.calendar },
+  ];
+  return (
+    <nav style={{ position:"fixed", bottom:0, left:"50%", transform:"translateX(-50%)", width:"100%", maxWidth:480, background:"white", borderTop:`1px solid ${THEME.border}`, display:"flex", padding:"10px 0 16px", zIndex:50, boxShadow:"0 -4px 20px rgba(0,0,0,.07)" }}>
+      {items.map(({ id, label, Ico }) => {
+        const active = tab === id;
+        return (
+          <button key={id} onClick={() => setTab(id)} style={{ flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:4, background:"transparent", border:"none", cursor:"pointer", color:active?THEME.primary:THEME.textLight, transition:"color .15s" }}>
+            <div style={{ transition:"transform .15s", transform:active?"scale(1.12)":"scale(1)" }}><Ico/></div>
+            <span style={{ fontSize:10, fontWeight:active?700:500 }}>{label}</span>
+            {active && <div style={{ width:4, height:4, borderRadius:2, background:THEME.primary, marginTop:-2 }}/>}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+function TopBar({ title, subtitle, onLock, onPaste, onDigest, showActions, search, setSearch, showSearch, setShowSearch }) {
+  return (
+    <header style={{ position:"sticky", top:0, zIndex:40, background:"white", borderBottom:`1px solid ${THEME.border}`, padding:"12px 20px" }}>
+      <div style={{ display:"flex", alignItems:"center", gap:12, maxWidth:480, margin:"0 auto" }}>
+        <div style={{ width:36, height:36, borderRadius:11, background:THEME.primary, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:800, fontSize:18, color:"white", flexShrink:0 }}>P</div>
+        <div style={{ flex:1 }}>
+          <div style={{ fontSize:15, fontWeight:700, color:THEME.text, lineHeight:1.1 }}>{title}</div>
+          {subtitle && <div style={{ fontSize:11, color:THEME.textMuted, marginTop:2 }}>{subtitle}</div>}
+        </div>
+        {showActions && (
+          <>
+            <button onClick={() => setShowSearch(!showSearch)} style={{ width:34, height:34, borderRadius:10, border:"none", background:showSearch?THEME.primarySoft:"transparent", color:showSearch?THEME.primary:THEME.textMuted, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><Icon.search/></button>
+            <button onClick={onPaste}  style={{ width:34, height:34, borderRadius:10, border:"none", background:"transparent", color:THEME.textMuted, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><Icon.paste/></button>
+            <button onClick={onDigest} style={{ width:34, height:34, borderRadius:10, border:"none", background:"transparent", color:THEME.textMuted, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><Icon.export/></button>
+          </>
+        )}
+        <button onClick={onLock} style={{ width:36, height:36, borderRadius:18, background:THEME.primary, border:"none", cursor:"pointer", color:"white", fontWeight:700, fontSize:13, display:"flex", alignItems:"center", justifyContent:"center" }} title="Lock">R</button>
+      </div>
+      {showSearch && (
+        <div style={{ maxWidth:480, margin:"10px auto 0", position:"relative" }}>
+          <span style={{ position:"absolute", left:11, top:"50%", transform:"translateY(-50%)", color:THEME.textMuted, pointerEvents:"none" }}><Icon.search/></span>
+          <input autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder="Cari task…"
+            style={{ width:"100%", padding:"9px 12px 9px 34px", border:`1.5px solid ${THEME.border}`, borderRadius:12, fontSize:14, background:THEME.bg, outline:"none", color:THEME.text }}/>
+          {search && <button onClick={() => setSearch("")} style={{ position:"absolute", right:10, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", color:THEME.textMuted }}><Icon.close/></button>}
+        </div>
+      )}
+    </header>
+  );
+}
+
+function GreetingCard({ stats }) {
+  const pct = stats.total ? Math.round(stats.done / stats.total * 100) : 0;
+  const r = 26, c = 2 * Math.PI * r;
+  return (
+    <div style={{ padding:"16px 20px 0" }}>
+      <div style={{ background:`linear-gradient(135deg,${THEME.primary} 0%,#FF8A65 100%)`, borderRadius:24, padding:"22px 22px 18px", color:"white", position:"relative", overflow:"hidden" }}>
+        <div style={{ position:"absolute", width:200, height:200, borderRadius:"50%", background:"rgba(255,255,255,.07)", top:-60, right:-40, pointerEvents:"none" }}/>
+        <div style={{ position:"absolute", width:120, height:120, borderRadius:"50%", background:"rgba(255,255,255,.05)", bottom:-30, left:100, pointerEvents:"none" }}/>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", position:"relative" }}>
+          <div style={{ flex:1, paddingRight:12 }}>
+            <div style={{ fontSize:11, fontWeight:600, opacity:.85, letterSpacing:.5, textTransform:"uppercase" }}>Jumat · 24 April 2026</div>
+            <div style={{ fontSize:24, fontWeight:800, lineHeight:1.25, marginTop:8, letterSpacing:-.3 }}>Hi, Tim PMO! 👋</div>
+            <div style={{ fontSize:14, fontWeight:500, opacity:.88, marginTop:6, lineHeight:1.4 }}>
+              {stats.total - stats.done} task menunggu, {stats.inProgress} sedang jalan.
+            </div>
+          </div>
+          <div style={{ position:"relative", width:64, height:64, flexShrink:0 }}>
+            <svg width="64" height="64" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r={r} fill="none" stroke="rgba(255,255,255,.25)" strokeWidth="4.5"/>
+              <circle cx="32" cy="32" r={r} fill="none" stroke="white" strokeWidth="4.5" strokeDasharray={`${c*pct/100} ${c}`} transform="rotate(-90 32 32)" strokeLinecap="round" style={{ transition:"stroke-dasharray .5s ease" }}/>
+            </svg>
+            <div style={{ position:"absolute", inset:0, display:"flex", alignItems:"center", justifyContent:"center", flexDirection:"column", lineHeight:1 }}>
+              <div style={{ fontSize:18, fontWeight:800, letterSpacing:-.5 }}>{pct}<span style={{ fontSize:9, opacity:.8 }}>%</span></div>
+              <div style={{ fontSize:9, opacity:.75, marginTop:1 }}>{stats.done}/{stats.total}</div>
+            </div>
+          </div>
+        </div>
+        <div style={{ display:"flex", gap:8, marginTop:18, flexWrap:"wrap" }}>
+          {[["In Progress", stats.inProgress],["Blocked", stats.blocked],["Done", stats.done]].map(([label, value]) => (
+            <div key={label} style={{ background:"rgba(255,255,255,.18)", borderRadius:50, padding:"5px 12px", display:"flex", gap:6, alignItems:"center" }}>
+              <span style={{ fontSize:12, opacity:.9 }}>{label}</span>
+              <span style={{ fontSize:13, fontWeight:700 }}>{value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PicMiniCards({ tasks }) {
+  const today = "2026-04-24";
+  return (
+    <div style={{ padding:"14px 20px 0", display:"flex", gap:10 }}>
+      {PEOPLE.filter(p => p.id !== "both" && p.id !== "team").map(p => {
+        const pt   = tasks.filter(t => t.pic === p.id && t.date === today);
+        const done = pt.filter(t => t.status === "done").length;
+        const pct  = pt.length ? Math.round(done / pt.length * 100) : 0;
+        return (
+          <div key={p.id} style={{ flex:1, background:THEME.surface, borderRadius:16, padding:"12px 14px", border:`1px solid ${THEME.border}`, display:"flex", alignItems:"center", gap:10 }}>
+            <div style={{ width:38, height:38, borderRadius:12, background:p.color+"18", display:"flex", alignItems:"center", justifyContent:"center" }}><Avatar pic={p.id} size={28}/></div>
+            <div style={{ flex:1 }}>
+              <div style={{ fontSize:13, fontWeight:700, color:THEME.text }}>{p.name}</div>
+              <div style={{ fontSize:11, color:THEME.textMuted, marginTop:1 }}>{done}/{pt.length} selesai</div>
+              <div style={{ height:4, background:THEME.bg, borderRadius:2, marginTop:5, overflow:"hidden" }}>
+                <div style={{ height:"100%", width:`${pct}%`, background:p.color, borderRadius:2, transition:"width .4s" }}/>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function FilterChipsRow({ filterStatus, setFilterStatus }) {
+  return (
+    <div style={{ padding:"14px 20px 0" }}>
+      <div style={{ display:"flex", gap:8, overflowX:"auto", paddingBottom:2 }}>
+        <FilterChip label="Semua" active={filterStatus==="all"} onClick={() => setFilterStatus("all")}/>
+        {STATUSES.map(s => <FilterChip key={s.id} label={s.label} active={filterStatus===s.id} onClick={() => setFilterStatus(filterStatus===s.id?"all":s.id)} color={s.color}/>)}
+      </div>
+    </div>
+  );
+}
+
+function CtaBanner({ onAdd }) {
+  return (
+    <div style={{ padding:"14px 20px 0" }}>
+      <div style={{ background:THEME.primarySoft, borderRadius:20, padding:"18px 20px", display:"flex", alignItems:"center", gap:14 }}>
+        <div style={{ flex:1 }}>
+          <div style={{ fontSize:16, fontWeight:700, color:THEME.text, lineHeight:1.4 }}>Semua task sudah masuk? 🎯</div>
+          <div style={{ fontSize:13, color:THEME.textMuted, marginTop:4 }}>Tambahkan task baru hari ini.</div>
+          <button onClick={onAdd} style={{ marginTop:12, background:THEME.primary, color:"white", border:"none", borderRadius:50, padding:"10px 20px", fontSize:13, fontWeight:700, cursor:"pointer", display:"inline-flex", alignItems:"center", gap:6, boxShadow:"0 4px 14px rgba(255,87,34,.35)" }}>
+            <Icon.plus/> Tambah Task Baru
+          </button>
+        </div>
+        <div style={{ fontSize:44, flexShrink:0 }}>📋</div>
+      </div>
+    </div>
+  );
+}
+
+function SectionHeader({ label, count, color, statusId }) {
+  return (
+    <div style={{ padding:"16px 20px 8px", display:"flex", alignItems:"center", gap:8 }}>
+      {statusId && <StatusDot status={statusId} size={13}/>}
+      <span style={{ fontSize:13, fontWeight:700, color:color||THEME.text }}>{label}</span>
+      <span style={{ fontSize:12, color:THEME.textMuted, fontWeight:500 }}>· {count}</span>
+    </div>
+  );
+}
+
+function HomeTaskList({ tasks, store, onOpen, showDate }) {
+  const groups = useAppM(() => {
+    const order = ["progress","waiting","todo","done","cancel"];
+    return order.map(sid => {
+      const s = STATUSES.find(x => x.id === sid);
+      return { ...s, items: tasks.filter(t => t.status === sid) };
+    }).filter(g => g.items.length);
+  }, [tasks]);
+  if (!tasks.length) return null;
+  return (
+    <div>
+      {groups.map(g => (
+        <div key={g.id}>
+          <SectionHeader label={g.label} count={g.items.length} color={g.color} statusId={g.id}/>
+          <div style={{ padding:"0 16px", display:"flex", flexDirection:"column", gap:10 }}>
+            {g.items.map(t => <TaskCard key={t.id} task={t} store={store} onOpen={onOpen} showDate={showDate}/>)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TaskCard({ task, store, onOpen, showDate }) {
+  const s   = STATUSES.find(x => x.id === task.status);
+  const cat = CATEGORIES.find(c => c.id === task.category);
+  const subDone = task.subtasks.filter(x => x.done).length;
+  const cycleStatus = e => {
+    e.stopPropagation();
+    const order = ["todo","progress","done"];
+    const idx = order.indexOf(task.status);
+    store.update(task.id, { status: order[(idx+1) % order.length] });
+  };
+  return (
+    <div onClick={() => onOpen(task.id)} className="task-card" style={{ background:"white", borderRadius:18, padding:"14px 16px", display:"flex", alignItems:"center", gap:12, boxShadow:"0 1px 4px rgba(0,0,0,.06)", cursor:"pointer", transition:"all .15s", border:`1px solid ${THEME.border}` }}>
+      <div onClick={cycleStatus} style={{ width:44, height:44, borderRadius:14, background:s.bg, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"background .15s" }}>
+        <StatusDot status={task.status} size={18} onClick={() => {}}/>
+      </div>
+      <div style={{ flex:1, overflow:"hidden" }}>
+        <div style={{ fontSize:14, fontWeight:600, color:task.status==="done"?THEME.textMuted:THEME.text, textDecoration:task.status==="done"?"line-through":"none", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap", lineHeight:1.3 }}>
+          {task.title || <span style={{ color:THEME.textLight, fontStyle:"italic" }}>Untitled</span>}
+        </div>
+        <div style={{ display:"flex", gap:8, alignItems:"center", marginTop:5, flexWrap:"wrap" }}>
+          <Pill bg={cat.color+"15"} color={cat.color}>{cat.label}</Pill>
+          {task.subtasks.length > 0 && <span style={{ fontSize:11, color:THEME.textMuted, display:"inline-flex", alignItems:"center", gap:3 }}><Icon.checkBox/> {subDone}/{task.subtasks.length}</span>}
+          {task.time && <span style={{ fontSize:11, color:THEME.textMuted }}>🕐 {task.time}</span>}
+          {showDate && <span style={{ fontSize:11, color:THEME.textLight }}>{formatShortDate(task.date)}</span>}
+          {task.link && <span style={{ color:THEME.blue }}><Icon.link/></span>}
+        </div>
+      </div>
+      <div style={{ display:"flex", flexDirection:"column", alignItems:"center", gap:8, flexShrink:0 }}>
+        <Avatar pic={task.pic} size={26}/>
+        <div style={{ width:26, height:26, borderRadius:8, background:THEME.bg, display:"flex", alignItems:"center", justifyContent:"center", color:THEME.textMuted }}><Icon.arrow/></div>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState() {
+  return (
+    <div style={{ padding:"60px 20px", textAlign:"center" }}>
+      <div style={{ fontSize:44, marginBottom:12 }}>✨</div>
+      <div style={{ fontSize:20, fontWeight:800, color:THEME.text, letterSpacing:-.3 }}>Semua beres!</div>
+      <div style={{ fontSize:14, color:THEME.textMuted, marginTop:6, lineHeight:1.6 }}>Tidak ada task yang cocok<br/>dengan filter yang dipilih.</div>
+    </div>
+  );
+}
+
+function App() {
+  const defaults = /*EDITMODE-BEGIN*/{ "startLocked": true }/*EDITMODE-END*/;
+  const [tweaks, setTweaks] = useTweaks(defaults);
+  const [locked, setLocked] = useApp(tweaks.startLocked);
+  useAppE(() => { setLocked(tweaks.startLocked); }, [tweaks.startLocked]);
+
+  const store = useStore();
+  const [tab, setTab]                   = useApp("home");
+  const [selectedId, setSelectedId]     = useApp(null);
+  const [pasteOpen, setPasteOpen]       = useApp(false);
+  const [digestOpen, setDigestOpen]     = useApp(false);
+  const [search, setSearch]             = useApp("");
+  const [showSearch, setShowSearch]     = useApp(false);
+  const [filterStatus, setFilterStatus] = useApp("all");
+  const [filterPic, setFilterPic]       = useApp("all");
+
+  const today = "2026-04-24";
+  const selected = store.tasks.find(t => t.id === selectedId);
+
+  const filtered = useAppM(() => store.tasks.filter(t => {
+    if (tab === "home" && t.date !== today) return false;
+    if (filterStatus !== "all" && t.status !== filterStatus) return false;
+    if (filterPic !== "all" && t.pic !== filterPic) return false;
+    if (search && !(t.title + " " + t.notes).toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  }), [store.tasks, tab, filterStatus, filterPic, search]);
+
+  const stats = useAppM(() => {
+    const tt = store.tasks.filter(t => t.date === today);
+    return { total:tt.length, done:tt.filter(t=>t.status==="done").length, inProgress:tt.filter(t=>t.status==="progress").length, blocked:tt.filter(t=>t.status==="waiting").length };
+  }, [store.tasks]);
+
+  if (locked) return <PinPad onUnlock={() => setLocked(false)}/>;
+
+  const tabTitles = { home:"PMO Desk", list:"Semua Task", board:"Board", calendar:"Kalender" };
+  const tabSubs   = { home:"Jumat · 24 April 2026", list:`${filtered.length} task ditemukan`, board:"Kanban view", calendar:"Timeline minggu ini" };
+
+  return (
+    <div style={{ maxWidth:480, margin:"0 auto", minHeight:"100vh", background:THEME.bg, display:"flex", flexDirection:"column", position:"relative" }}>
+      <TopBar title={tabTitles[tab]} subtitle={tabSubs[tab]}
+        onLock={() => setLocked(true)} onPaste={() => setPasteOpen(true)} onDigest={() => setDigestOpen(true)}
+        showActions={tab !== "home"} search={search} setSearch={setSearch} showSearch={showSearch} setShowSearch={setShowSearch}/>
+
+      <main style={{ flex:1, overflowY:"auto", paddingBottom:88 }}>
+        {tab === "home" && (
+          <>
+            <GreetingCard stats={stats}/>
+            <PicMiniCards tasks={store.tasks}/>
+            <FilterChipsRow filterStatus={filterStatus} setFilterStatus={setFilterStatus}/>
+            <div style={{ height:10 }}/>
+            <HomeTaskList tasks={filtered} store={store} onOpen={setSelectedId}/>
+            <CtaBanner onAdd={() => { const id = store.add({}); setSelectedId(id); }}/>
+            <div style={{ height:20 }}/>
+          </>
+        )}
+
+        {tab === "list" && (
+          <>
+            <div style={{ padding:"14px 20px 0", display:"flex", gap:8, flexWrap:"wrap" }}>
+              <FilterChip label="Semua PIC" active={filterPic==="all"} onClick={() => setFilterPic("all")}/>
+              {PEOPLE.map(p => <FilterChip key={p.id} label={p.name} active={filterPic===p.id} onClick={() => setFilterPic(filterPic===p.id?"all":p.id)} color={p.color}/>)}
+            </div>
+            <FilterChipsRow filterStatus={filterStatus} setFilterStatus={setFilterStatus}/>
+            <div style={{ height:10 }}/>
+            <HomeTaskList tasks={filtered} store={store} onOpen={setSelectedId} showDate/>
+            {!filtered.length && <EmptyState/>}
+            <div style={{ height:20 }}/>
+            <button onClick={() => { const id = store.add({}); setSelectedId(id); }} style={{ position:"fixed", bottom:80, right:"calc(50% - 220px)", zIndex:45, width:52, height:52, borderRadius:26, background:THEME.primary, color:"white", border:"none", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", boxShadow:"0 6px 20px rgba(255,87,34,.45)", transition:"transform .15s" }}>
+              <Icon.plus/>
+            </button>
+          </>
+        )}
+
+        {tab === "board" && <BoardView tasks={filtered} store={store} onOpen={setSelectedId}/>}
+        {tab === "calendar" && <CalendarView tasks={filtered} store={store} onOpen={setSelectedId}/>}
+      </main>
+
+      <BottomNav tab={tab} setTab={id => { setTab(id); setSearch(""); setShowSearch(false); }}/>
+
+      {selected && <Drawer task={selected} store={store} onClose={() => setSelectedId(null)}/>}
+      <PasteModal open={pasteOpen} onClose={() => setPasteOpen(false)} onImport={items => store.bulkAdd(items)}/>
+      <DigestModal open={digestOpen} store={store} onClose={() => setDigestOpen(false)}/>
+
+      <TweaksPanel title="⚙ Tweaks">
+        <TweakSection title="Keamanan">
+          <TweakToggle label="Mulai terkunci (PIN)" value={tweaks.startLocked} onChange={v => setTweaks({ startLocked:v })}/>
+        </TweakSection>
+        <TweakSection title="Info">
+          <div style={{ fontSize:11, color:THEME.textMuted, lineHeight:1.8 }}>
+            Tap kotak status → cycle status<br/>
+            Board: drag kartu antar kolom<br/>
+            PIN demo: <b>2404</b>
+          </div>
+        </TweakSection>
+      </TweaksPanel>
+
+      <style>{`
+        .task-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.10)!important; transform:translateY(-1px); }
+        .task-card:active { transform:translateY(0); }
+        .board-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.10)!important; transform:translateY(-1px); }
+        .cal-chip:hover { transform:translateX(2px); }
+        @keyframes pop { from{transform:scale(.95);opacity:0} to{transform:scale(1);opacity:1} }
+        @keyframes popIn { from{transform:scale(.95);opacity:0} to{transform:scale(1);opacity:1} }
+        select { appearance:none; background-image:url("data:image/svg+xml,%3Csvg width='10' height='10' viewBox='0 0 10 10' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2 4l3 3 3-3' stroke='%2394A3B8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 8px center; padding-right:24px; }
+      `}</style>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
